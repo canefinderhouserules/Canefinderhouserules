@@ -412,19 +412,21 @@ const out = path.join(DOCS, 'tools', 'enemy-builder-data.json');
 // A page section's options are its "#### Name (Ex)" headings, its "**Name (Ex)**: text" or "*Name* *(Ex)*: text"
 // paragraphs, and its table rows (| Talent | Prerequisites | Benefit |). Sections whose heading says Advanced or
 // Master are the advanced options.
-function sectionOptions(file, take) {
+// With keepSec, each option also carries `sec`: the text of the heading it sits under (e.g. "Battle Mystery").
+function sectionOptions(file, take, keepSec) {
   const page = read('characters/classes/' + file).replace(/\r/g, ''), link = 'characters/classes/' + file.replace(/\.md$/, '/');
   const out = [], stack = [];
   let cur = null, head = null;
   const inSection = () => stack.some(hd => take(hd.text, hd.depth));
   const adv = () => stack.some(hd => /advanced|master tricks|greater exploits/i.test(hd.text));
+  const sec = () => stack.length ? stack[stack.length - 1].text : '';
   const done = () => {
     if (!cur) return;
     const text = plain(cur.lines.join('\n'));
     const type = (cur.name.match(/\((Ex|Su|Sp)\)/) || [])[1] || '';
     const n = cur.name.replace(/\s*\((Ex|Su|Sp)(?:,\s*(?:Ex|Su|Sp))*\)\s*/g, ' ').replace(/\\?\*+/g, '').replace(/\s+/g, ' ').trim();
     const lvl = +((text.match(/(?:at least|of at least) (\d+)(?:st|nd|rd|th) level/i) || [])[1] || 0);
-    if (n && !/^(advanced talents|master tricks)$/i.test(n) && text) out.push({ n, t: type, lvl, adv: cur.adv, pre: cur.pre || '', text: short(text, 400), link: link + '#' + cur.anchor });
+    if (n && !/^(advanced talents|master tricks)$/i.test(n) && text) out.push(Object.assign({ n, t: type, lvl, adv: cur.adv, pre: cur.pre || '', text: short(text, 400), link: link + '#' + cur.anchor }, keepSec ? { sec: cur.sec } : {}));
     cur = null;
   };
   let table = null;
@@ -436,7 +438,7 @@ function sectionOptions(file, take) {
       while (stack.length && stack[stack.length - 1].depth >= depth) stack.pop();
       // a "####" under a talents section is one option; anything else is a section
       const parent = stack.length && inSection();
-      if (depth >= 4 && parent) { cur = { name: h[2], lines: [], adv: adv(), anchor: anchor(clean(h[2])) }; continue; }
+      if (depth >= 4 && parent) { cur = { name: h[2], lines: [], adv: adv(), anchor: anchor(clean(h[2])), sec: sec() }; continue; }
       stack.push({ depth, text: clean(h[2]) }); head = anchor(clean(h[2]));
       continue;
     }
@@ -446,7 +448,7 @@ function sectionOptions(file, take) {
       const c = cells(line);
       if (!table) { table = /^(talent|trick|name)$/i.test(c[0]) ? { pre: c.findIndex(x => /prereq/i.test(x)), ben: c.findIndex(x => /benefit|description/i.test(x)) } : false; continue; }
       if (!table || /^-+$/.test(c[0]) || !c[0]) continue;
-      cur = { name: c[0], lines: [c[table.ben >= 0 ? table.ben : 1] || ''], pre: table.pre >= 0 && !/^[—–-]$/.test(c[table.pre]) ? c[table.pre] : '', adv: adv(), anchor: head };
+      cur = { name: c[0], lines: [c[table.ben >= 0 ? table.ben : 1] || ''], pre: table.pre >= 0 && !/^[—–-]$/.test(c[table.pre]) ? c[table.pre] : '', adv: adv(), anchor: head, sec: sec() };
       done();
       continue;
     }
@@ -455,7 +457,7 @@ function sectionOptions(file, take) {
     if (para && /:/.test(line.slice(0, line.indexOf(para[para.length - 1]) + 1))) {
       done();
       const name = para.length === 4 ? para[1] + ' (' + para[2] + ')' : para[1].replace(/:$/, '');
-      cur = { name, lines: [para[para.length - 1]], adv: adv(), anchor: head };
+      cur = { name, lines: [para[para.length - 1]], adv: adv(), anchor: head, sec: sec() };
       continue;
     }
     if (cur) cur.lines.push(line);
@@ -482,6 +484,16 @@ const wildTalents = re => Object.values(kineticist.talents).filter(t => re.test(
   n: t.n, t: (t.type.match(/\((Ex|Su|Sp)\)/) || [])[1] || (/infusion/.test(t.type) ? 'Su' : ''), lvl: Math.max(1, 2 * t.level - 1), adv: false,
   pre: t.pre, el: t.element, text: (t.element ? capitalize(t.element) + ' ' + t.type + ', level ' + t.level + ', burn ' + t.burn + '. ' : '') + t.text,
   link: 'characters/classes/' + t.page + '/#' + t.u }));
+// oracle revelations: the paragraphs of a mystery section that are not revelations are dropped; each mystery's Final
+// Revelation is an advanced option (20th level) named after its mystery, so they don't merge into one.
+const revelations = (file, take) => sectionOptions(file, take, true)
+  .filter(o => !/^(typical deities|class skills|bonus spells|revelations)$/i.test(o.n))
+  .map(o => {
+    const { sec, ...rest } = o;
+    if (!/^final revelation$/i.test(o.n)) return rest;
+    const m = sec.replace(/\s*Mystery$/i, '');
+    return Object.assign(rest, { n: 'Final Revelation' + (m && !/revelation/i.test(m) ? ' (' + m + ')' : ''), adv: true, lvl: 20 });
+  });
 function capitalize(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
 const choices = {
   'rogue-talent': { n: 'Rogue talents', opts: mergeOptions(
@@ -515,6 +527,14 @@ const choices = {
     atLevel(sectionOptions('witch-archetypes.md', sectionIs('Grand Hexes')), 18),
     sectionOptions('shaman.md', sectionIs('Hex')),
     sectionOptions('shaman-archetypes.md', sectionIs('Hexes'))) },
+  // oracle revelations (from the oracle page, the new mysteries in oracle-archetypes.md and the mystery pages)
+  'oracle-revelation': { n: 'Oracle revelations', opts: mergeOptions(
+    revelations('oracle.md', sectionIs('Revelation', 'Final Revelation')),
+    revelations('oracle-archetypes.md', sectionIs('Mysteries')),
+    revelations('oracle-mysteries.md', (t, d) => d === 2)) },
+  'magus-arcana': { n: 'Magus arcana', opts: mergeOptions(
+    sectionOptions('magus.md', sectionIs('Magus Arcana')),
+    sectionOptions('magus-archetypes.md', sectionIs('New Magus Arcana', 'Ultimate Combat Magus Arcana'))) },
   'rage-power': { n: 'Rage powers', opts: ragePowers.map(p => ({ n: p.n, t: p.type, lvl: p.lvl, adv: false, pre: p.needs.join(', '), text: p.text, link: p.link })) },
   'discovery': { n: 'Discoveries', opts: alchemist.discoveries.map(d => ({ n: d.n, t: 'Su', lvl: d.lvl, adv: false, pre: d.needs.join(', '), text: d.text, link: 'characters/classes/alchemist/#discovery-su' })) },
   'infusion': { n: 'Infusions', opts: mergeOptions(wildTalents(/infusion/)) },
