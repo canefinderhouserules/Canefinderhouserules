@@ -546,6 +546,36 @@ function bulletOptions(file, take, sub, kind) {
   }
   return out;
 }
+// ranger combat styles (ranger.md, "Combat Style Feat"): one "**Style**: feats. At 6th level, add feats. At 10th level,
+// add feats." paragraph per style; each feat is an option named "Style: Feat", open from the level that style grants it
+function combatStyleFeats() {
+  const page = read('characters/classes/ranger.md').replace(/\r/g, ''), link = 'characters/classes/ranger/';
+  const out = [];
+  let on = false, anc = '';
+  for (const line of page.split('\n')) {
+    const h = line.match(/^(#+)\s+(.+?)\s*$/);
+    if (h) { on = /^Combat Style Feat/i.test(clean(h[2])); if (on) anc = anchor(clean(h[2])); continue; }
+    if (!on) continue;
+    const m = line.match(/^\*\*([^*]+)\*\*:\s*(.+)$/);
+    if (!m || !/At 6th level, add/i.test(m[2])) continue;
+    const style = m[1].trim();
+    const parts = m[2].split(/At (\d+)(?:st|nd|rd|th) level, add\s*/i);
+    // parts: [first-list, '6', second-list, '10', third-list]
+    for (let i = 0; i < parts.length; i += i ? 2 : 1) {
+      const lvl = i ? +parts[i - 1] : 2;
+      // the list ends at the first sentence end (a note such as "If you choose Combat Expertise..." follows it)
+      const list = parts[i].split(/\.(?:\s|$)/)[0];
+      for (const raw of list.split(/,\s*(?:and\s+)?|\s+and\s+(?=\[)/)) {
+        const lk = raw.match(/\[([^\]]+)\]\(([^)]*)\)/);
+        const name = (lk ? lk[1] : raw).replace(/^\s*and\s+/i, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').trim();
+        if (!name) continue;
+        const featLink = lk && /rules\/feats\//.test(lk[2]) ? lk[2].replace(/^(?:\.\.\/)+/, '').replace(/\.md$/, '/') : link + '#' + anc;
+        out.push({ n: style + ': ' + name, t: 'Ex', lvl, adv: false, pre: '', text: name + ' (' + style + ' combat style, from ' + lvl + (lvl === 2 ? 'nd' : 'th') + ' level).', link: featLink });
+      }
+    }
+  }
+  return out;
+}
 function capitalize(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
 const choices = {
   'rogue-talent': { n: 'Rogue talents', opts: mergeOptions(
@@ -616,6 +646,8 @@ const choices = {
         const major = /\(major\)/i.test(o.n), { sec, ...rest } = o;
         return Object.assign(rest, { t: 'Su', lvl: major ? 10 : 1, adv: false, n: sec.replace(/\s*Blessing$/i, '') + ': ' + o.n });
       })) },
+  // ranger combat styles: the feats each style gives at 2nd, 6th and 10th level, as "Style: Feat" options
+  'combat-style-feat': { n: 'Ranger combat style feats', opts: mergeOptions(combatStyleFeats()) },
   'rage-power': { n: 'Rage powers', opts: ragePowers.map(p => ({ n: p.n, t: p.type, lvl: p.lvl, adv: false, pre: p.needs.join(', '), text: p.text, link: p.link })) },
   'discovery': { n: 'Discoveries', opts: alchemist.discoveries.map(d => ({ n: d.n, t: 'Su', lvl: d.lvl, adv: false, pre: d.needs.join(', '), text: d.text, link: 'characters/classes/alchemist/#discovery-su' })) },
   'infusion': { n: 'Infusions', opts: mergeOptions(wildTalents(/infusion/)) },
