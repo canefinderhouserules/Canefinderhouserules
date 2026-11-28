@@ -494,6 +494,30 @@ const revelations = (file, take) => sectionOptions(file, take, true)
     const m = sec.replace(/\s*Mystery$/i, '');
     return Object.assign(rest, { n: 'Final Revelation' + (m && !/revelation/i.test(m) ? ' (' + m + ')' : ''), adv: true, lvl: 20 });
   });
+// the qinggong monk's ki powers (monk-archetypes.md): one "**4th-Level Ki Powers**: name (cost), ..." paragraph per level
+function qinggongKiPowers() {
+  const page = read('characters/classes/monk-archetypes.md').replace(/\r/g, '');
+  const out = [];
+  for (const line of page.split('\n')) {
+    const m = line.match(/^\*\*(\d+)(?:st|nd|rd|th)-Level Ki Powers\*\*:\s*(.+)$/);
+    if (!m) continue;
+    const items = []; let depth = 0, buf = '';
+    for (const ch of m[2].replace(/\.\s*$/, '')) {
+      if (ch === '(' || ch === '[') depth++;
+      if (ch === ')' || ch === ']') depth--;
+      if (ch === ',' && depth === 0) { items.push(buf); buf = ''; } else buf += ch;
+    }
+    items.push(buf);
+    for (const it of items) {
+      const s = it.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/\\?\*+/g, '').replace(/†/g, '').trim();
+      const nm = s.match(/^(.+?)\s*(?:\((.*)\))?\s*,?\s*$/);
+      if (!nm || !nm[1]) continue;
+      const n = nm[1].replace(/\s+/g, ' ').replace(/,\s*$/, '').trim();
+      out.push({ n: capitalize(n), t: 'Su', lvl: +m[1], adv: false, pre: '', text: 'Qinggong monk ki power' + (nm[2] ? ' (' + nm[2] + ')' : '') + '.', link: 'characters/classes/monk-archetypes/#ki-powers' });
+    }
+  }
+  return out;
+}
 function capitalize(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
 const choices = {
   'rogue-talent': { n: 'Rogue talents', opts: mergeOptions(
@@ -544,6 +568,11 @@ const choices = {
     sectionOptions('vigilante.md', sectionIs('Vigilante Talent', 'Vigilante Talents')).map(o => Object.assign(o, { adv: o.adv || o.lvl >= 10 }))) },
   'social-talent': { n: 'Social talents', opts: mergeOptions(
     sectionOptions('vigilante.md', sectionIs('Social Talent', 'Social Talents')).map(o => Object.assign(o, { adv: o.adv || o.lvl >= 10 }))) },
+  // monk ki powers: the unchained monk's (with the Wind and Wave powers) and the qinggong monk's; the classic monk page has no list
+  'ki-power': { n: 'Monk ki powers', opts: mergeOptions(
+    sectionOptions('unchained-monk.md', sectionIs('Ki Powers')),
+    sectionOptions('unchained-monk.md', sectionIs('Wind and Wave Ki Powers')),
+    qinggongKiPowers()) },
   'rage-power': { n: 'Rage powers', opts: ragePowers.map(p => ({ n: p.n, t: p.type, lvl: p.lvl, adv: false, pre: p.needs.join(', '), text: p.text, link: p.link })) },
   'discovery': { n: 'Discoveries', opts: alchemist.discoveries.map(d => ({ n: d.n, t: 'Su', lvl: d.lvl, adv: false, pre: d.needs.join(', '), text: d.text, link: 'characters/classes/alchemist/#discovery-su' })) },
   'infusion': { n: 'Infusions', opts: mergeOptions(wildTalents(/infusion/)) },
