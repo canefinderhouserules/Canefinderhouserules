@@ -344,6 +344,7 @@
     { re: /^(arcanist|greater) exploits?$/, unit: /^(arcanist|greater) exploits?$/, list: 'arcanist-exploit', adv: 11 },
     { re: /^((major|grand) )?hex(es)?$/, unit: /^((major|grand) )?hex(es)?$/, list: 'hex' },
     { re: /^(mystery (&|and) )?revelations?$/, unit: /^(mystery (&|and) )?revelations?$/, list: 'oracle-revelation', adv: 20 },
+    { re: /^(mesmerist|manifold|masterful) tricks?$/, unit: /^(mesmerist|manifold|masterful) tricks?$/, list: 'mesmerist-trick', adv: 12 },
     { re: /^magus arcana$/, unit: /^magus arcana$/, list: 'magus-arcana' },
     { re: /^rage powers?$/, unit: /^rage powers?$/, list: 'rage-power' },
     { re: /^(grand )?discover(y|ies)$/, unit: /^(grand )?discover(y|ies)$/, list: 'discovery' },

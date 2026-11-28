@@ -418,7 +418,7 @@ function sectionOptions(file, take, keepSec) {
   const out = [], stack = [];
   let cur = null, head = null;
   const inSection = () => stack.some(hd => take(hd.text, hd.depth));
-  const adv = () => stack.some(hd => /advanced|master tricks|greater exploits/i.test(hd.text));
+  const adv = () => stack.some(hd => /advanced|master tricks|masterful tricks|greater exploits/i.test(hd.text));
   const sec = () => stack.length ? stack[stack.length - 1].text : '';
   const done = () => {
     if (!cur) return;
@@ -535,6 +535,10 @@ const choices = {
   'magus-arcana': { n: 'Magus arcana', opts: mergeOptions(
     sectionOptions('magus.md', sectionIs('Magus Arcana')),
     sectionOptions('magus-archetypes.md', sectionIs('New Magus Arcana', 'Ultimate Combat Magus Arcana'))) },
+  // mesmerist tricks; the masterful tricks are advanced options, from 12th level (Manifold Tricks has no entries of its own)
+  'mesmerist-trick': { n: 'Mesmerist tricks', opts: mergeOptions(
+    sectionOptions('mesmerist.md', sectionIs('Mesmerist Tricks')),
+    atLevel(sectionOptions('mesmerist.md', sectionIs('Masterful Tricks')), 12)) },
   'rage-power': { n: 'Rage powers', opts: ragePowers.map(p => ({ n: p.n, t: p.type, lvl: p.lvl, adv: false, pre: p.needs.join(', '), text: p.text, link: p.link })) },
   'discovery': { n: 'Discoveries', opts: alchemist.discoveries.map(d => ({ n: d.n, t: 'Su', lvl: d.lvl, adv: false, pre: d.needs.join(', '), text: d.text, link: 'characters/classes/alchemist/#discovery-su' })) },
   'infusion': { n: 'Infusions', opts: mergeOptions(wildTalents(/infusion/)) },
