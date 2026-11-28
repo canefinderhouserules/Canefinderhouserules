@@ -145,7 +145,7 @@ function classUnits(file) {
     let text = ''; for (let j = sub.line + 1; j < lines.length && !/^#/.test(lines[j]); j++) text += lines[j] + ' ';
     const lv = plain(text).match(new RegExp(ORD + ' level', 'i')) || plain(text).match(new RegExp('level ' + '(\\d+)', 'i'));
     const lvl = lv ? +lv[1] : (units.find(u => u.sec === sub.parent.anchor) || { lvl: 1 }).lvl;
-    units.push({ id: sub.base.replace(/ /g, '-') + '-1', lvl, label: sub.title.replace(/\s*\((Ex|Su|Sp)\)$/, ''), base: sub.base, idx: 1, sec: sub.anchor, sub: true });
+    units.push({ id: sub.base.replace(/ /g, '-') + '-1', lvl, label: sub.title.replace(/\s*\((Ex|Su|Sp)\)$/, ''), base: sub.base, idx: 1, sec: sub.anchor, sub: true, par: sub.parent.anchor });
     SUB_BASES.add(sub.base);
   }
   return { units, secs };

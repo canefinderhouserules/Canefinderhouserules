@@ -300,9 +300,17 @@
     var replaced = {}, unitById = {};
     A.units.forEach(function (u) { unitById[u.id] = u; });
     chosen.forEach(function (a) { a.abilities.forEach(function (b) { b.replaces.forEach(function (id) { replaced[id] = 1; }); }); });
-    var latest = {}, count = {};
+    var latest = {}, count = {}, subs = [];
+    // the abilities under a fixed-list feature (each deed...) are features of their own; the ones under a feature with a
+    // choice list (hexes, talents...) are options to pick, not features (u.par: the section of the feature they sit under)
+    var pickSecs = {};
+    A.units.forEach(function (u) { if (!u.sub && u.sec && unitRule(u.base)) pickSecs[u.sec] = 1; });
     A.units.forEach(function (u) {
-      if (u.sub || u.lvl > L || replaced[u.id] || /class skills|proficien/i.test(u.base)) return;
+      if (u.sub) {
+        if (u.par && !pickSecs[u.par] && u.lvl <= L && !replaced[u.id]) subs.push(u);
+        return;
+      }
+      if (u.lvl > L || replaced[u.id] || /class skills|proficien/i.test(u.base)) return;
       count[u.base] = (count[u.base] || 0) + 1;
       if (/^(bonus feat|teamwork feat|combat style feat)/i.test(u.base)) bonus++;
       if (!latest[u.base] || u.idx >= latest[u.base].idx) latest[u.base] = u;
@@ -314,6 +322,10 @@
       out.push({ name: label, type: typeOf(u.sec || ''), text: (d.sec || {})[u.sec] || '', link: d.page + (u.sec ? '#' + u.sec : ''), lvl: u.lvl, src: d.s, fxL: L, unit: k, count: count[k] });
       var rule = unitRule(k);
       if (rule) { c.choices = c.choices || {}; out = out.concat(choiceFeatures(rule, c.choices, out[out.length - 1])); }
+    });
+    subs.forEach(function (u) {
+      if (/class skills|proficien/i.test(u.base)) return;
+      out.push({ name: capFirst(u.label), type: typeOf(u.sec || ''), text: (d.sec || {})[u.sec] || '', link: d.page + '#' + u.sec, lvl: u.lvl, src: d.s, fxL: L, sub: true });
     });
     chosen.forEach(function (a) {
       a.abilities.forEach(function (b) {
