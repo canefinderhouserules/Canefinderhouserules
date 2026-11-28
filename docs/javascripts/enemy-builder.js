@@ -427,7 +427,7 @@
     }));
     var input = h('input', { type: 'text', class: 'eb-t eb-wide', placeholder: 'type to search ' + free.length + ' ' + list.n.toLowerCase() + '…' });
     input.setAttribute('list', id);
-    var add = function () { var o = byKey[input.value]; if (!o) return; st.picks.push(o.n); changed(); redraw(); };
+    var add = function () { var o = byKey[input.value]; if (!o) return; input.value = ''; if (st.picks.indexOf(o.n) >= 0) return; st.picks.push(o.n); changed(); redraw(); };
     input.addEventListener('input', function () { if (byKey[input.value]) add(); });
     input.addEventListener('change', add);
     var over = st.picks.length > n;
