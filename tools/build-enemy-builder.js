@@ -607,6 +607,15 @@ const choices = {
     bulletOptions('paladin-archetypes.md', t => /^\d+(?:st|nd|rd|th)-Level Mercies$/.test(t), 'paladin', 'mercy')) },
   'antipaladin-cruelty': { n: 'Antipaladin cruelties', opts: mergeOptions(
     bulletOptions('antipaladin.md', t => /^Cruelty( \(Su\))?$/.test(t), 'antipaladin', 'cruelty')) },
+  // warpriest blessings (warpriest-blessings.md, with the focused blessings): one "**Name (minor)**:" / "**Name (major)**:"
+  // paragraph per power under each "X Blessing" heading; minor blessings are from 1st level, major ones from 10th
+  'warpriest-blessing': { n: 'Warpriest blessings', opts: mergeOptions(
+    sectionOptions('warpriest-blessings.md', (t, d) => d === 1, true)
+      .filter(o => /\((minor|major)\)/i.test(o.n))
+      .map(o => {
+        const major = /\(major\)/i.test(o.n), { sec, ...rest } = o;
+        return Object.assign(rest, { t: 'Su', lvl: major ? 10 : 1, adv: false, n: sec.replace(/\s*Blessing$/i, '') + ': ' + o.n });
+      })) },
   'rage-power': { n: 'Rage powers', opts: ragePowers.map(p => ({ n: p.n, t: p.type, lvl: p.lvl, adv: false, pre: p.needs.join(', '), text: p.text, link: p.link })) },
   'discovery': { n: 'Discoveries', opts: alchemist.discoveries.map(d => ({ n: d.n, t: 'Su', lvl: d.lvl, adv: false, pre: d.needs.join(', '), text: d.text, link: 'characters/classes/alchemist/#discovery-su' })) },
   'infusion': { n: 'Infusions', opts: mergeOptions(wildTalents(/infusion/)) },
