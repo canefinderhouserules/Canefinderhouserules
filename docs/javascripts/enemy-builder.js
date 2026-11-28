@@ -361,6 +361,8 @@
     { re: /^social talents?$/, unit: /^social talents?$/, list: 'social-talent' },
     { re: /^ki powers?$/, unit: /^ki powers?$/, list: 'ki-power' },
     { re: /^magus arcana$/, unit: /^magus arcana$/, list: 'magus-arcana' },
+    { re: /^mercy$/, unit: /^mercy$/, list: 'paladin-mercy' },
+    { re: /^cruelty$/, unit: /^cruelty$/, list: 'antipaladin-cruelty' },
     { re: /^rage powers?$/, unit: /^rage powers?$/, list: 'rage-power' },
     { re: /^(grand )?discover(y|ies)$/, unit: /^(grand )?discover(y|ies)$/, list: 'discovery' },
     { re: /^infusions?$/, unit: /^infusions?$/, list: 'infusion' },

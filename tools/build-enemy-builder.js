@@ -518,6 +518,34 @@ function qinggongKiPowers() {
   }
   return out;
 }
+// paladin mercies and antipaladin cruelties: one bullet ("- *Name*: text" or "• [Name](link): text") per option, under
+// "At Nth level, ... adds the following ..." lines (sometimes run onto the end of the previous bullet) or under
+// "Nth-Level Mercies" headings. `take` picks the headings whose bullets are options; `sub` is the class word ("paladin").
+function bulletOptions(file, take, sub, kind) {
+  const page = read('characters/classes/' + file).replace(/\r/g, ''), link = 'characters/classes/' + file.replace(/\.md$/, '/');
+  const out = [], levelRe = new RegExp('At (\\d+)(?:st|nd|rd|th) level, an? ' + sub + ' adds the following[^.]*\\.', 'i');
+  let on = false, lvl = 3, anc = '';
+  for (const line of page.split('\n')) {
+    const h = line.match(/^(#+)\s+(.+?)\s*$/);
+    if (h) {
+      on = take(clean(h[2]), h[1].length);
+      if (on) { anc = anchor(clean(h[2])); lvl = +((clean(h[2]).match(/^(\d+)(?:st|nd|rd|th)-Level/) || [])[1] || 3); }
+      continue;
+    }
+    if (!on) continue;
+    const lm = line.match(/^At (\d+)(?:st|nd|rd|th) level, an? \w+ adds the following/i);
+    if (lm) { lvl = +lm[1]; continue; }
+    const b = line.match(/^(?:- |• )\s*(?:\*([^*]+)\*|\[([^\]]+)\]\([^)]*\)|([A-Z][\w' -]*?))\s*:\s*(.*)$/);
+    if (!b) continue;
+    let text = b[4].replace(/\s*These abilities are (?:not )?cumulative\..*$/i, '');
+    const next = text.match(levelRe);
+    text = text.replace(levelRe, '').trim();
+    const pm = text.match(new RegExp('must have the (\\w+) ' + kind, 'i'));
+    out.push({ n: capitalize((b[1] || b[2] || b[3]).trim()), t: 'Su', lvl, adv: false, pre: pm ? capitalize(pm[1]) + ' ' + kind : '', text: short(plain(text), 400), link: link + '#' + anc });
+    if (next) lvl = +next[1];
+  }
+  return out;
+}
 function capitalize(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
 const choices = {
   'rogue-talent': { n: 'Rogue talents', opts: mergeOptions(
@@ -573,6 +601,12 @@ const choices = {
     sectionOptions('unchained-monk.md', sectionIs('Ki Powers')),
     sectionOptions('unchained-monk.md', sectionIs('Wind and Wave Ki Powers')),
     qinggongKiPowers()) },
+  // paladin mercies (with the new mercies in paladin-archetypes.md) and antipaladin cruelties
+  'paladin-mercy': { n: 'Paladin mercies', opts: mergeOptions(
+    bulletOptions('paladin.md', t => /^Mercy( \(Su\))?$/.test(t), 'paladin', 'mercy'),
+    bulletOptions('paladin-archetypes.md', t => /^\d+(?:st|nd|rd|th)-Level Mercies$/.test(t), 'paladin', 'mercy')) },
+  'antipaladin-cruelty': { n: 'Antipaladin cruelties', opts: mergeOptions(
+    bulletOptions('antipaladin.md', t => /^Cruelty( \(Su\))?$/.test(t), 'antipaladin', 'cruelty')) },
   'rage-power': { n: 'Rage powers', opts: ragePowers.map(p => ({ n: p.n, t: p.type, lvl: p.lvl, adv: false, pre: p.needs.join(', '), text: p.text, link: p.link })) },
   'discovery': { n: 'Discoveries', opts: alchemist.discoveries.map(d => ({ n: d.n, t: 'Su', lvl: d.lvl, adv: false, pre: d.needs.join(', '), text: d.text, link: 'characters/classes/alchemist/#discovery-su' })) },
   'infusion': { n: 'Infusions', opts: mergeOptions(wildTalents(/infusion/)) },
