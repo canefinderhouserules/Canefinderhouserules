@@ -539,6 +539,11 @@ const choices = {
   'mesmerist-trick': { n: 'Mesmerist tricks', opts: mergeOptions(
     sectionOptions('mesmerist.md', sectionIs('Mesmerist Tricks')),
     atLevel(sectionOptions('mesmerist.md', sectionIs('Masterful Tricks')), 12)) },
+  // vigilante talents and social talents (vigilante.md); talents with a minimum level of 10th or more are advanced options
+  'vigilante-talent': { n: 'Vigilante talents', opts: mergeOptions(
+    sectionOptions('vigilante.md', sectionIs('Vigilante Talent', 'Vigilante Talents')).map(o => Object.assign(o, { adv: o.adv || o.lvl >= 10 }))) },
+  'social-talent': { n: 'Social talents', opts: mergeOptions(
+    sectionOptions('vigilante.md', sectionIs('Social Talent', 'Social Talents')).map(o => Object.assign(o, { adv: o.adv || o.lvl >= 10 }))) },
   'rage-power': { n: 'Rage powers', opts: ragePowers.map(p => ({ n: p.n, t: p.type, lvl: p.lvl, adv: false, pre: p.needs.join(', '), text: p.text, link: p.link })) },
   'discovery': { n: 'Discoveries', opts: alchemist.discoveries.map(d => ({ n: d.n, t: 'Su', lvl: d.lvl, adv: false, pre: d.needs.join(', '), text: d.text, link: 'characters/classes/alchemist/#discovery-su' })) },
   'infusion': { n: 'Infusions', opts: mergeOptions(wildTalents(/infusion/)) },
